@@ -1,0 +1,727 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Three structural variants of the Deed main surface,
+  switchable via ?variant=A|B|C and the floating bar.
+  Question being answered: "what should this look like?"
+  Data is a hand-built snapshot of this Mac (Dec 2026). Nothing is wired to a backend.
+  Do not promote this file to production.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deed — UI prototype</title>
+<style>
+  :root{
+    --bg:#08090b; --bg2:#0d0f13;
+    --panel:rgba(255,255,255,.035); --panel2:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --text:#eceef2; --muted:#8a919c; --faint:#5c626d;
+    --accent:#6f8cff; --ok:#38d39f; --warn:#f0a93a; --danger:#ff6060;
+    --r:16px;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(111,140,255,.13), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(56,211,159,.07), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.02em}
+  .num{font-variant-numeric:tabular-nums}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .app{height:100vh;display:grid;grid-template-rows:auto 1fr;padding:14px 14px 76px;gap:12px}
+  #stage{min-height:0}
+  #stage>div{height:100%;min-height:0}
+  .roster .body,.ledger .body,.plan .body{min-height:0}
+
+  /* ---------- header ---------- */
+  header.top{
+    display:flex;align-items:center;gap:18px;padding:10px 16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:var(--r);
+    backdrop-filter:blur(20px);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.03em;font-size:16px}
+  .dot{width:9px;height:9px;border-radius:3px;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+  .stat{display:flex;flex-direction:column;gap:1px;padding-left:18px;border-left:1px solid var(--line)}
+  .stat b{font-size:15px;letter-spacing:-.02em}
+  .stat span{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint)}
+  .grow{flex:1}
+  .disk{display:flex;align-items:center;gap:10px;min-width:220px}
+  .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;flex:1}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#9d7bff);border-radius:99px}
+
+  /* ---------- generic ---------- */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .pad{padding:16px}
+  .label{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);font-weight:600}
+  .muted{color:var(--muted)}
+  .row{display:flex;align-items:center;gap:10px}
+  .sep{height:1px;background:var(--line);margin:12px 0}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;
+    border:1px solid var(--line2);font-size:11px;color:var(--muted)}
+  .pill.ok{border-color:rgba(56,211,159,.35);color:#7ee8c1;background:rgba(56,211,159,.08)}
+  .pill.warn{border-color:rgba(240,169,58,.35);color:#f6c374;background:rgba(240,169,58,.08)}
+  .pill.danger{border-color:rgba(255,96,96,.35);color:#ff9b9b;background:rgba(255,96,96,.08)}
+  .pill.accent{border-color:rgba(111,140,255,.4);color:#a9bbff;background:rgba(111,140,255,.1)}
+  .btn{padding:9px 16px;border-radius:11px;border:1px solid var(--line2);font-weight:600;
+    transition:transform .18s var(--ease),background .18s var(--ease),border-color .18s}
+  .btn:hover{background:var(--panel2);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(180deg,#7b95ff,#5b78f0);border-color:transparent;color:#08090b;
+    box-shadow:0 8px 24px rgba(111,140,255,.28)}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.danger{background:linear-gradient(180deg,#ff7070,#e04848);border-color:transparent;color:#120606;
+    box-shadow:0 8px 24px rgba(255,96,96,.22)}
+  .btn.ghost{color:var(--muted)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+  /* ---------- A: map + drawer ---------- */
+  .mapA{display:grid;grid-template-columns:1fr 400px;gap:12px;min-height:0}
+  .mapwrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);
+    background:linear-gradient(180deg,#0c0e12,#090a0d)}
+  svg.tree{display:block;width:100%;height:100%}
+  .cell{cursor:pointer;transition:filter .15s var(--ease)}
+  .cell:hover{filter:brightness(1.35)}
+  .cell.sel{filter:brightness(1.45)}
+  .celltext{pointer-events:none;font-weight:600;letter-spacing:-.02em}
+  .drawer{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;padding-right:2px}
+
+  /* ---------- B: roster ---------- */
+  .mapB{display:grid;grid-template-columns:440px 1fr;gap:12px;min-height:0}
+  .roster{display:flex;flex-direction:column;min-height:0}
+  .roster .body{overflow:auto;padding:6px 8px 8px}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;
+    padding:11px 12px;border-radius:12px;cursor:pointer;transition:background .15s}
+  .prow:hover{background:var(--panel2)}
+  .prow.sel{background:rgba(111,140,255,.12);box-shadow:inset 0 0 0 1px rgba(111,140,255,.35)}
+  .prow .nm{font-weight:600;letter-spacing:-.01em}
+  .prow .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .mini{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:7px}
+  .mini i{display:block;height:100%;background:var(--accent);opacity:.8}
+  .detailB{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+
+  /* ---------- C: ledger / plan ---------- */
+  .mapC{display:grid;grid-template-columns:1fr 380px;gap:12px;min-height:0}
+  .ledger{display:flex;flex-direction:column;min-height:0}
+  .ledger .body{overflow:auto;padding:8px 12px 12px}
+  .tier{border-left:1px solid var(--line);margin-left:6px;padding-left:14px;position:relative}
+  .tier::before{content:"";position:absolute;left:-5px;top:14px;width:9px;height:9px;border-radius:99px;
+    background:var(--bg);border:1px solid var(--line2)}
+  .tier.hot::before{background:var(--ok);border-color:var(--ok);box-shadow:0 0 12px rgba(56,211,159,.6)}
+  .tier.mid::before{background:var(--warn);border-color:var(--warn)}
+  .tier.cold::before{background:var(--faint);border-color:var(--faint)}
+  .art{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer}
+  .art:hover{background:var(--panel2)}
+  .art .path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#c9ced8;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cb{width:16px;height:16px;border-radius:5px;border:1px solid var(--line2);display:grid;place-items:center;
+    flex:0 0 auto;font-size:11px;color:#08090b;transition:all .15s var(--ease)}
+  .cb.on{background:var(--accent);border-color:var(--accent)}
+  .cb.lock{background:rgba(255,255,255,.05);border-style:dashed;color:var(--faint)}
+  .plan{display:flex;flex-direction:column;min-height:0}
+  .plan .body{overflow:auto;padding:14px 16px}
+  .op{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+  .op:last-child{border-bottom:0}
+  .op .idx{width:18px;height:18px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;
+    font-size:10px;color:var(--muted);flex:0 0 auto}
+  .big{font-size:30px;font-weight:700;letter-spacing:-.04em}
+  .banner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;
+    background:linear-gradient(90deg,rgba(240,169,58,.12),rgba(240,169,58,.03));
+    border:1px solid rgba(240,169,58,.28)}
+
+  /* ---------- switcher ---------- */
+  .switcher{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+    display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;
+    background:rgba(20,22,27,.9);border:1px solid var(--line2);backdrop-filter:blur(24px);
+    box-shadow:0 18px 50px rgba(0,0,0,.55);z-index:99}
+  .switcher button.arw{width:34px;height:34px;border-radius:99px;display:grid;place-items:center;color:var(--muted)}
+  .switcher button.arw:hover{background:var(--panel2);color:var(--text)}
+  .switcher .tag{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);
+    padding:0 10px 0 12px}
+  .switcher .cur{padding:0 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .toast{position:fixed;left:50%;bottom:80px;transform:translate(-50%,10px);opacity:0;
+    padding:10px 16px;border-radius:12px;background:rgba(20,22,27,.95);border:1px solid var(--line2);
+    font-size:12.5px;transition:all .3s var(--ease);pointer-events:none;z-index:98}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.09);border-radius:99px}
+  input[type=checkbox]{accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="dot"></span>Deed</div>
+    <div class="stat"><b class="num">1,204,338</b><span>artifacts</span></div>
+    <div class="stat"><b class="num">34s</b><span>last scan</span></div>
+    <div class="stat"><b class="num">532</b><span>products</span></div>
+    <div class="stat"><b class="num" style="color:var(--warn)">312</b><span>orphans</span></div>
+    <div class="grow"></div>
+    <div class="disk">
+      <span class="label">disk</span>
+      <div class="bar"><i style="width:89%"></i></div>
+      <span class="num" style="font-weight:600">51 GB free</span>
+    </div>
+    <button class="btn ghost" onclick="toast('Prototype: rescan is stubbed')">Rescan</button>
+  </header>
+
+  <main id="stage"></main>
+</div>
+
+<div class="switcher">
+  <button class="arw" id="prev" title="Previous variant">←</button>
+  <span class="tag">prototype</span>
+  <span class="cur" id="cur"></span>
+  <button class="arw" id="next" title="Next variant">→</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ------------------------------------------------------------------ data */
+const GB = 1e9;
+const PRODUCTS = {
+  proq4: {
+    publisher:'FabFilter', name:'Pro-Q 4', version:'4.02',
+    formats:{AU:'12.4 MB', VST3:'12.6 MB'},
+    evidence:[
+      {tier:3, kind:'Bundle metadata', detail:'AudioComponents aufx/FabF · Team 26SV4J2M5R'},
+      {tier:3, kind:'Code signature', detail:'TeamID 26SV4J2M5R matches publisher'}
+    ],
+    artifacts:[
+      {path:'/Library/Audio/Plug-Ins/Components/FabFilter Pro-Q 4.component', fmt:'AU', size:'12.4 MB', removable:true},
+      {path:'/Library/Audio/Plug-Ins/VST3/FabFilter Pro-Q 4.vst3', fmt:'VST3', size:'12.6 MB', removable:true},
+      {path:'~/Library/Application Support/FabFilter/Pro-Q 4', fmt:'all', size:'1.1 MB', removable:true},
+      {path:'~/Library/Preferences/com.fabfilter.Pro-Q4.plist', fmt:'all', size:'4 KB', removable:true}
+    ],
+    shared:[], confidence:'verified'
+  },
+  waves: {
+    publisher:'Waves', name:'WaveShell1', version:'14.0',
+    formats:{AU:'1.9 GB', VST3:'2.2 GB'},
+    container:{hosted:39, note:'One shell hosts 39 products. Removing a single plugin removes all 39.'},
+    evidence:[
+      {tier:1, kind:"Installer record", detail:'com.waves.waveshell1 · 1,204 files'},
+      {tier:2, kind:'Vendor manager', detail:'Waves Central installation database'}
+    ],
+    artifacts:[
+      {path:'/Library/Audio/Plug-Ins/Components/WaveShell1.component', fmt:'AU', size:'1.9 GB', removable:true},
+      {path:'/Library/Audio/Plug-Ins/VST3/WaveShell1-VST3 14.0.vst3', fmt:'VST3', size:'2.2 GB', removable:true},
+      {path:'/Library/Application Support/Waves', fmt:'all', size:'1.2 GB', removable:true},
+      {path:'/Library/Preferences/Waves Preferences', fmt:'all', size:'18 MB', removable:true}
+    ],
+    shared:[
+      {path:'/Library/Audio/Plug-Ins/HAL/SoundGrid.driver', why:'Audio driver used by the whole system'},
+      {path:'/Library/LaunchDaemons/com.waves.AudioServer.plist', why:'Shared with 2 other Waves products'}
+    ],
+    confidence:'verified'
+  },
+  arturia: {
+    publisher:'Arturia', name:'Analog Lab V', version:'5.9.1',
+    formats:{AU:'860 MB', VST3:'870 MB'},
+    evidence:[
+      {tier:1, kind:'Installer record', detail:'com.arturia.analoglabv · 412 files'},
+      {tier:2, kind:'Vendor manager', detail:'Arturia Software Center'}
+    ],
+    artifacts:[
+      {path:'/Library/Audio/Plug-Ins/Components/Analog Lab V.component', fmt:'AU', size:'860 MB', removable:true},
+      {path:'/Library/Audio/Plug-Ins/VST3/Analog Lab V.vst3', fmt:'VST3', size:'870 MB', removable:true},
+      {path:'/Library/Application Support/Arturia', fmt:'all', size:'1.1 GB', removable:false,
+        kept:'Still used by 4 other Arturia products'}
+    ],
+    shared:[{path:'/Library/LaunchDaemons/com.arturia.arturia-vst-server.plist', why:'Shared by every Arturia plugin'}],
+    confidence:'verified'
+  },
+  avid: {
+    publisher:'Avid', name:'Pro Tools content', version:'—',
+    formats:{'—':'12 GB'},
+    evidence:[{tier:4, kind:'Path convention', detail:'No installer record, no bundle, no vendor manager'}],
+    artifacts:[
+      {path:'/Library/Application Support/Avid', fmt:'—', size:'12 GB', removable:false,
+        kept:'Only a path convention points here. Pro Tools is not installed, so this is an orphan candidate — not removable.'}
+    ],
+    shared:[], confidence:'proposed', orphan:true
+  },
+  machine: {
+    publisher:'Native Instruments', name:'Maschine 2 Library', version:'2.0',
+    formats:{'Content':'7.6 GB'},
+    evidence:[{tier:1, kind:'Installer record', detail:'com.native-instruments.maschine2.content'}],
+    artifacts:[
+      {path:'/Users/Shared/Maschine 2 Library', fmt:'Content', size:'7.6 GB', removable:false,
+        kept:'Content is read-only in v1. Removal arrives in 1.1.'}
+    ],
+    shared:[], confidence:'verified'
+  }
+};
+
+const GROUPS = [
+  {name:'Plugins', v:39, hue:230, children:[
+    {name:'Native Instruments', v:6.2},{name:'Waves', v:4.1, product:'waves'},
+    {name:'Arturia', v:2.8, product:'arturia'},{name:'Kilohearts', v:2.5},
+    {name:'iZotope', v:1.9},{name:'FabFilter', v:1.2, product:'proq4'},
+    {name:'Universal Audio', v:1.1},{name:'241 other products', v:19.2, dim:true}
+  ]},
+  {name:'Libraries', v:53, hue:160, children:[
+    {name:'NBPL', v:8.5},{name:'Maschine 2 Library', v:7.6, product:'machine'},
+    {name:'Retro Machines', v:3.7},{name:'Hybrid Keys', v:3.7},
+    {name:'Drum Lab', v:2.5},{name:'True School', v:2.0},
+    {name:'Expansions', v:2.0},{name:'Others', v:23.0, dim:true}
+  ]},
+  {name:'App Support', v:27, hue:38, children:[
+    {name:'Avid', v:12, product:'avid'},{name:'Native Instruments', v:3.7},
+    {name:'Kilohearts', v:2.5},{name:'Waves', v:1.2},
+    {name:'Universal Audio', v:1.1},{name:'Sonic Academy', v:1.0},
+    {name:'Others', v:5.5, dim:true}
+  ]},
+  {name:'Applications', v:28, hue:280, children:[{name:'/Applications', v:28}]},
+  {name:'Everything else', v:222, hue:210, dim:true, children:[{name:'Caches, media, projects', v:222}]},
+  {name:'No access', v:40, hue:0, fda:true, children:[{name:'Documents · Desktop · Downloads', v:40}]}
+];
+
+/* --------------------------------------------------------------- treemap */
+function squarify(data, x, y, w, h){
+  const total = data.reduce((s,d)=>s+d.v,0) || 1;
+  const area = w*h;
+  const items = data.map(d=>({...d, area:d.v/total*area}));
+  const out=[]; let rx=x, ry=y, rw=w, rh=h, i=0;
+  while(i<items.length){
+    const short = Math.min(rw,rh);
+    let row=[], rowArea=0, best=Infinity, j=i;
+    while(j<items.length){
+      const a=items[j].area, testRow=row.concat([a]), testArea=rowArea+a;
+      const len=testArea/short;
+      let worst=0;
+      for(const q of testRow){ const ql=q/len; worst=Math.max(worst,Math.max(len/ql,ql/len)); }
+      if(worst<=best){ best=worst; row=testRow; rowArea=testArea; j++; } else break;
+    }
+    if(rw>=rh){
+      const rwRow=rowArea/rh; let oy=ry;
+      for(let k=0;k<row.length;k++){ const hh=row[k]/rwRow;
+        out.push({...items[i+k], x:rx, y:oy, w:rwRow, h:hh}); oy+=hh; }
+      rx+=rwRow; rw-=rwRow;
+    } else {
+      const rhRow=rowArea/rw; let ox=rx;
+      for(let k=0;k<row.length;k++){ const ww=row[k]/rhRow;
+        out.push({...items[i+k], x:ox, y:ry, w:ww, h:rhRow}); ox+=ww; }
+      ry+=rhRow; rh-=rhRow;
+    }
+    i=j;
+  }
+  return out;
+}
+
+function buildLeaves(){
+  const leaves=[];
+  GROUPS.forEach((g,gi)=>{
+    const inner = squarify(g.children, 0, 0, 100, 100);
+    inner.forEach(c=>{
+      leaves.push({
+        group:g.name, groupIndex:gi, name:c.name, v:c.v, product:c.product,
+        dim:!!c.dim || !!g.dim, fda:!!g.fda, hue:g.hue,
+        x:c.x, y:c.y, w:c.w, h:c.h
+      });
+    });
+  });
+  return leaves;
+}
+
+function treemapSVG(selected, W=1000, H=620){
+  const inner = squarify(GROUPS.map(g=>({v:g.v, g})), 0,0,W,H);
+  let svg = `<svg class="tree" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">`;
+  svg += `<defs>
+    <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,.16)" stroke-width="1.6"/>
+    </pattern>
+    <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>`;
+  inner.forEach(block=>{
+    const g = block.g;
+    const padY = 22;
+    const childBox = {x:block.x+3, y:block.y+padY, w:Math.max(block.w-6,1), h:Math.max(block.h-padY-3,1)};
+    svg += (g.name.length*7.2+18 <= block.w)
+      ? `<text x="${block.x+10}" y="${block.y+15}" fill="rgba(255,255,255,.5)" font-size="11"
+      letter-spacing=".12em" style="text-transform:uppercase;font-weight:600">${esc(g.name)}</text>`
+      : '';
+    const kids = squarify(g.children, childBox.x, childBox.y, childBox.w, childBox.h);
+    kids.forEach(k=>{
+      const sel = k.product && selected===k.product;
+      const base = `hsl(${g.hue} 55% ${k.dim?16:34}%)`;
+      const fill = g.fda ? 'url(#hatch)' : base;
+      const op = g.fda ? 1 : (k.dim?0.55:1);
+      svg += `<g class="cell ${sel?'sel':''}" ${k.product?`data-product="${k.product}"`:''} data-name="${esc(k.name)}">
+        <rect x="${k.x+1}" y="${k.y+1}" width="${Math.max(k.w-2,0)}" height="${Math.max(k.h-2,0)}"
+          rx="5" fill="${fill}" fill-opacity="${op}"
+          stroke="${sel?'#a9bbff':'rgba(0,0,0,.35)'}" stroke-width="${sel?2:1}"/>
+        ${label(k)}
+      </g>`;
+    });
+  });
+  svg += `</svg>`;
+  return svg;
+}
+
+function label(k){
+  if(k.w<70||k.h<26) return '';
+  const fs = Math.min(15, Math.max(10, k.w/9));
+  const name = k.name.length > (k.w/6.2) ? k.name.slice(0, Math.ceil(k.w/6.2))+'…' : k.name;
+  const sub = (k.v>=1? k.v.toFixed(1)+' GB':'');
+  return `<text class="celltext" x="${k.x+9}" y="${k.y+17}" fill="rgba(255,255,255,.92)" font-size="${fs}">${esc(name)}</text>
+    ${k.h>46?`<text x="${k.x+9}" y="${k.y+32}" fill="rgba(255,255,255,.55)" font-size="11" font-weight="500">${sub}</text>`:''}`;
+}
+
+/* ------------------------------------------------------------- inspector */
+function fmtBytes(gb){ return gb>=1 ? gb.toFixed(1)+' GB' : Math.round(gb*1000)+' MB'; }
+
+function inspector(p, opts={}){
+  const prod = PRODUCTS[p];
+  if(!prod) return `<div class="panel pad">
+      <div class="label">no owner</div>
+      <h3 style="margin-top:8px">${esc(opts.name||'Unknown artifact')}</h3>
+      <p class="muted" style="margin:10px 0 0">Deed can show every byte, but this one has no ownership claim
+      strong enough to name an owner. It stays visible and clickable — hiding it would make the map lie about your disk.</p>
+      <div class="sep"></div>
+      <div class="row" style="gap:8px"><button class="btn ghost" onclick="toast('Prototype: reveal in Finder')">Reveal in Finder</button>
+      <button class="btn ghost" onclick="toast('Prototype: explain this region')">What is this?</button></div>
+    </div>`;
+
+  const tiers = prod.evidence.map(e=>`
+    <div class="row" style="align-items:flex-start;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.06)">
+      <span class="pill ${e.tier<=2?'ok':e.tier===3?'accent':'warn'}" style="flex:0 0 auto">tier ${e.tier}</span>
+      <div style="min-width:0">
+        <div style="font-weight:600;font-size:12.5px">${esc(e.kind)}</div>
+        <div class="mono muted" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.detail)}</div>
+      </div>
+    </div>`).join('');
+
+  const arts = prod.artifacts.map(a=>`
+    <div class="art">
+      <span class="cb ${a.removable?'on':'lock'}">${a.removable?'✓':'–'}</span>
+      <div style="min-width:0;flex:1">
+        <div class="path">${esc(a.path)}</div>
+        <div class="row" style="gap:8px;margin-top:2px">
+          <span class="pill" style="padding:1px 7px;font-size:10px">${a.fmt}</span>
+          <span class="muted" style="font-size:11px">${a.size}</span>
+          ${a.kept?`<span class="muted" style="font-size:11px;color:var(--warn)">${esc(a.kept)}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  const shared = prod.shared.length ? `
+    <div class="sep"></div>
+    <div class="label">kept — shared with other products</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+      ${prod.shared.map(s=>`<div class="row" style="align-items:flex-start;gap:8px">
+        <span class="pill danger" style="flex:0 0 auto">protected</span>
+        <div style="min-width:0">
+          <div class="mono" style="color:#d8dce4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.path)}</div>
+          <div class="muted" style="font-size:11px">${esc(s.why)}</div>
+        </div></div>`).join('')}
+    </div>` : '';
+
+  const container = prod.container ? `
+    <div class="banner" style="margin-bottom:12px">
+      <div style="flex:1">
+        <div style="font-weight:600">This bundle hosts ${prod.container.hosted} products</div>
+        <div class="muted" style="font-size:12px;margin-top:2px">${esc(prod.container.note)}</div>
+      </div>
+      <button class="btn" onclick="toast('Prototype: escalated to all 39')">Remove all 39</button>
+    </div>` : '';
+
+  const status = prod.confidence==='verified'
+    ? `<span class="pill ok">safe to remove</span>`
+    : `<span class="pill warn">proposed — not removable</span>`;
+
+  return `
+  <div class="panel pad">
+    <div class="row" style="justify-content:space-between">
+      <div class="label">${esc(prod.publisher)}</div>${status}
+    </div>
+    <h2 style="font-size:22px;margin-top:6px">${esc(prod.name)}</h2>
+    <div class="row" style="gap:8px;margin-top:8px">
+      ${Object.entries(prod.formats).map(([f,s])=>`<span class="pill">${esc(f)} · ${s}</span>`).join('')}
+    </div>
+    ${container}
+    <div class="sep"></div>
+    <div class="label">what proves the owner</div>
+    <div style="margin-top:4px">${tiers}</div>
+    <div class="sep"></div>
+    <div class="label">what would be removed · ${prod.artifacts.length} artifacts</div>
+    <div style="margin-top:6px">${arts}</div>
+    ${shared}
+    <div class="sep"></div>
+    <div class="row" style="gap:8px">
+      <button class="btn primary" style="flex:1" ${prod.confidence!=='verified'?'disabled':''}
+        onclick="addPlan('${p}')">Add to plan</button>
+      <button class="btn ghost" onclick="toast('Prototype: view on disk')">Reveal</button>
+    </div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------- variants */
+let state = { variant:'A', selected:null, selectedName:null, plan:[] };
+
+function variantA(){
+  const ins = state.selected ? inspector(state.selected,{name:state.selectedName}) :
+    `<div class="panel pad">
+      <div class="label">nothing selected</div>
+      <h3 style="margin-top:8px">Click any block</h3>
+      <p class="muted" style="margin-top:8px">Every byte is clickable — including the ones Deed can't attribute.
+      The map never hides something just because it has no owner.</p>
+      <div class="sep"></div>
+      <div class="label">legend</div>
+      <div style="display:grid;gap:8px;margin-top:10px;font-size:12px" class="muted">
+        <div class="row"><span style="width:10px;height:10px;border-radius:3px;background:hsl(230 55% 34%)"></span>Plug-ins</div>
+        <div class="row"><span style="width:10px;height:10px;border-radius:3px;background:hsl(160 55% 34%)"></span>Libraries</div>
+        <div class="row"><span style="width:10px;height:10px;border-radius:3px;background:url(#hatch)"></span>No access (Full Disk Access)</div>
+      </div>
+    </div>`;
+  return `<div class="mapA">
+    <div class="mapwrap" id="tree">${treemapSVG(state.selected)}</div>
+    <div class="drawer">${banner()}${ins}</div>
+  </div>`;
+}
+
+function variantB(){
+  const rows = [
+    ['machine','Maschine 2 Library','Native Instruments','7.6 GB','content'],
+    ['waves','WaveShell1','Waves','4.1 GB','39 hosted'],
+    ['arturia','Analog Lab V','Arturia','1.7 GB','2 formats'],
+    ['proq4','Pro-Q 4','FabFilter','26 MB','2 formats'],
+    ['avid','Pro Tools content','Avid','12 GB','orphan · proposed'],
+  ];
+  const list = rows.map(([id,name,pub,size,note])=>{
+    const sel = state.selected===id;
+    const pct = {machine:7.6,waves:4.1,arturia:1.7,proq4:0.026,avid:12}[id]/12*100;
+    return `<div class="prow ${sel?'sel':''}" data-product="${id}">
+      <div style="min-width:0">
+        <div class="nm">${esc(name)}</div>
+        <div class="sub">${esc(pub)} · ${note}</div>
+        <div class="mini"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="num" style="font-weight:600;font-size:13px">${size}</div>
+    </div>`;
+  }).join('');
+  const detail = state.selected ? inspector(state.selected,{name:state.selectedName}) :
+    `<div class="panel pad">
+      <div class="label">distribution</div>
+      <h2 style="margin-top:8px;font-size:24px">Every product, ranked by what it costs you</h2>
+      <p class="muted" style="margin-top:10px;max-width:52ch">The treemap is still here — it just answers a
+      different question. This surface is for the audit: what is installed, what it owns, what is left over.</p>
+      <div class="sep"></div>
+      ${[['Native Instruments · Maschine 2 Library','7.6 GB',100],['Waves · WaveShell1','4.1 GB',54],
+         ['Arturia · Analog Lab V','1.7 GB',22],['FabFilter · Pro-Q 4','26 MB',1]].map(([n,s,p])=>`
+        <div style="margin:11px 0">
+          <div class="row" style="justify-content:space-between;font-size:12.5px">
+            <span>${esc(n)}</span><span class="num muted">${s}</span></div>
+          <div class="mini" style="margin-top:6px"><i style="width:${Math.max(p,1)}%"></i></div>
+        </div>`).join('')}
+    </div>
+    <div class="panel">
+      <div class="pad" style="padding-bottom:8px">
+        <div class="row" style="justify-content:space-between"><h3>Recent deeds</h3>
+          <span class="pill">3 manifests</span></div>
+      </div>
+      <div class="pad" style="padding-top:0">
+        ${[['T-RackS 5','114 artifacts · 1.7 GB','12h ago','in Trash'],
+           ['Legacy AU cache','2,041 artifacts · 412 MB','3d ago','emptied'],
+           ['SoundID demo','9 artifacts · 186 MB','1w ago','in Trash']].map(([n,a,t,st])=>`
+          <div class="row" style="justify-content:space-between;padding:11px 0;border-bottom:1px dashed rgba(255,255,255,.06)">
+            <div><div style="font-weight:600;font-size:12.5px">${esc(n)}</div>
+              <div class="muted" style="font-size:11.5px">${a}</div></div>
+            <div style="text-align:right"><div class="muted" style="font-size:11.5px">${t}</div>
+              <span class="pill ${st==='in Trash'?'warn':''}" style="margin-top:4px;font-size:10px">${st}</span></div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  return `<div class="mapB">
+    <div class="panel roster">
+      <div class="pad" style="padding-bottom:10px">
+        <div class="row" style="justify-content:space-between">
+          <h3>Products</h3><span class="pill">532</span>
+        </div>
+        <div class="row" style="gap:6px;margin-top:10px">
+          <span class="pill accent">all</span><span class="pill">plugins</span>
+          <span class="pill">libraries</span><span class="pill warn">orphans 312</span>
+        </div>
+      </div>
+      <div class="body">${list}</div>
+    </div>
+    <div class="detailB">${banner()}${detail}</div>
+  </div>`;
+}
+
+const ARTIFACT_TIERS = [
+  {tier:'hot', title:'Tier 1–2 · installer and vendor records', note:'Authoritative. These are what the installer itself wrote.',
+   items:[
+     {path:'/Library/Audio/Plug-Ins/Components/WaveShell1.component','size':'1.9 GB',on:true,lock:false},
+     {path:'/Library/Audio/Plug-Ins/VST3/WaveShell1-VST3 14.0.vst3','size':'2.2 GB',on:true,lock:false},
+     {path:'/Library/Application Support/Waves','size':'1.2 GB',on:true,lock:false},
+   ]},
+  {tier:'mid', title:'Tier 3 · bundle metadata and signatures', note:'Rename-proof, but circumstantial about location.',
+   items:[
+     {path:'/Library/Audio/Plug-Ins/Components/FabFilter Pro-Q 4.component','size':'12.4 MB',on:true,lock:false},
+     {path:'/Library/Audio/Plug-Ins/VST3/FabFilter Pro-Q 4.vst3','size':'12.6 MB',on:true,lock:false},
+   ]},
+  {tier:'cold', title:'Tier 4 · path convention only', note:'Proposed, never auto-checked. Shown so you can decide.',
+   items:[
+     {path:'/Library/Application Support/Avid','size':'12 GB',on:false,lock:false},
+     {path:'/Users/Shared/NBPL','size':'8.5 GB',on:false,lock:false},
+   ]},
+  {tier:'cold', title:'Never removable', note:'Shared with live products, or protected by the system.',
+   items:[
+     {path:'/Library/Audio/Plug-Ins/HAL/SoundGrid.driver','size':'6.8 MB',on:false,lock:true},
+     {path:'/Library/Application Support/Arturia','size':'1.1 GB',on:false,lock:true},
+   ]},
+];
+
+function variantC(){
+  const tiers = ARTIFACT_TIERS.map(t=>`
+    <div class="tier ${t.tier}">
+      <div style="padding:8px 0 4px">
+        <div class="row" style="justify-content:space-between">
+          <h4 style="font-size:13px">${esc(t.title)}</h4>
+        </div>
+        <div class="muted" style="font-size:11.5px;margin-top:2px">${esc(t.note)}</div>
+      </div>
+      ${t.items.map(i=>`<div class="art">
+        <span class="cb ${i.lock?'lock':(i.on?'on':'')}">${i.lock?'–':(i.on?'✓':'')}</span>
+        <div class="path" style="flex:1">${esc(i.path)}</div>
+        <div class="num muted" style="font-size:11.5px;flex:0 0 auto">${i.size}</div>
+      </div>`).join('')}
+    </div>`).join('');
+
+  const planItems = ARTIFACT_TIERS.flatMap(t=>t.items.filter(i=>i.on&&!i.lock));
+  const sizeGB = s => /MB/i.test(s) ? parseFloat(s)/1000 : parseFloat(s);
+  const total = planItems.reduce((s,i)=>s+sizeGB(i.size),0);
+  const ops = [
+    ['Unload launch daemon','com.waves.AudioServer'],
+    ['Move 6 artifacts to Trash','reversible'],
+    ['Forget installer record','com.waves.waveshell1'],
+    ['Restart AudioComponentRegistrar','DAW will rescan'],
+  ];
+
+  return `<div class="mapC">
+    <div class="panel ledger">
+      <div class="pad" style="padding-bottom:6px">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="label">removal plan</div>
+            <h2 style="font-size:20px;margin-top:4px">Waves · WaveShell1</h2>
+          </div>
+          <span class="pill danger">removes 39 plugins</span>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:10px">
+          Grouped by how strongly Deed can prove the owner. Nothing below tier 2 is checked for you.
+        </div>
+      </div>
+      <div class="body">${tiers}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+      <div class="panel plan">
+        <div class="pad" style="padding-bottom:8px">
+          <div class="label">what will happen</div>
+          <div class="big num" style="margin-top:6px">${total.toFixed(1)} GB</div>
+          <div class="muted" style="font-size:12px">${planItems.length} artifacts · ${ops.length} steps · undoable</div>
+        </div>
+        <div class="body" style="padding-top:0">
+          ${ops.map((o,i)=>`<div class="op"><span class="idx">${i+1}</span>
+            <div><div style="font-weight:600;font-size:12.5px">${esc(o[0])}</div>
+            <div class="mono muted">${esc(o[1])}</div></div></div>`).join('')}
+        </div>
+        <div class="pad" style="padding-top:10px;border-top:1px solid var(--line)">
+          <button class="btn primary" style="width:100%" onclick="toast('Prototype: plan committed — nothing is deleted')">
+            Commit plan</button>
+          <div class="muted" style="font-size:11px;text-align:center;margin-top:8px">
+            Moves to Trash and writes a manifest. Restore stays available until you empty it.</div>
+        </div>
+      </div>
+      ${banner()}
+    </div>
+  </div>`;
+}
+
+function banner(){
+  if(state.plan.length===0 && !location.search.includes('notrash'))
+    return `<div class="banner" style="margin-bottom:12px">
+      <div style="width:8px;height:8px;border-radius:99px;background:var(--warn);box-shadow:0 0 12px var(--warn);flex:0 0 auto"></div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:12.5px">1.7 GB waiting in Trash</div>
+        <div class="muted" style="font-size:11.5px">From the T-RackS 5 removal. Restore is still possible.</div>
+      </div>
+      <button class="btn" onclick="toast('Prototype: emptying this manifest only')">Free now</button>
+    </div>`;
+  return '';
+}
+
+/* --------------------------------------------------------------- wiring */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(){
+  const stage = document.getElementById('stage');
+  stage.innerHTML = state.variant==='A'?variantA():state.variant==='B'?variantB():variantC();
+  document.getElementById('cur').textContent = state.variant + ' · ' +
+    ({A:'Map + drawer',B:'Roster + detail',C:'Ledger + plan'})[state.variant];
+
+  const tree = document.getElementById('tree');
+  if(tree){
+    const r = tree.getBoundingClientRect();
+    if(r.width > 80 && r.height > 80)
+      tree.innerHTML = treemapSVG(state.selected, Math.round(r.width), Math.round(r.height));
+  }
+}
+
+/* one delegated handler survives every innerHTML swap */
+document.getElementById('stage').addEventListener('click', e=>{
+  const el = e.target.closest('[data-product]');
+  if(!el) return;
+  const id = el.dataset.product;
+  if(PRODUCTS[id]){ state.selected=id; state.selectedName=null; }
+  else { state.selected=null; state.selectedName=el.dataset.name; }
+  render();
+});
+
+addEventListener('resize', ()=>{ if(state.variant==='A') render(); });
+
+function addPlan(id){
+  if(!state.plan.includes(id)) state.plan.push(id);
+  toast(PRODUCTS[id].name + ' added to plan');
+  render();
+}
+
+function setVariant(v){
+  state.variant = v;
+  const u = new URL(location.href); u.searchParams.set('variant',v);
+  history.replaceState(null,'',u);
+  render();
+}
+
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),2600);
+}
+
+const order=['A','B','C'];
+document.getElementById('prev').onclick=()=>setVariant(order[(order.indexOf(state.variant)+2)%3]);
+document.getElementById('next').onclick=()=>setVariant(order[(order.indexOf(state.variant)+1)%3]);
+addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||e.target.isContentEditable) return;
+  if(e.key==='ArrowLeft') document.getElementById('prev').click();
+  if(e.key==='ArrowRight') document.getElementById('next').click();
+});
+
+state.variant = (new URL(location.href).searchParams.get('variant')||'A').toUpperCase();
+if(!order.includes(state.variant)) state.variant='A';
+render();
+</script>
+</body>
+</html>
