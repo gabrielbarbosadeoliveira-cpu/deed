@@ -1,10 +1,10 @@
-# mac-mega-cleaner — Agent Guide
+# Deed — Agent Guide
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs live as GitHub Issues in `gabrielbarbosadeoliveira-cpu/mac-mega-cleaner` (via `gh`). See [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
+Issues and specs live as GitHub Issues in `gabrielbarbosadeoliveira-cpu/deed` (via `gh`). See [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 
 ### Triage labels
 
