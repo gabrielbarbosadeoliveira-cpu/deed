@@ -1,0 +1,706 @@
+<!doctype html>
+<!--
+  PROTOTYPE v1 — throwaway, single view. Shows the face of Deed.
+  Answers: "what does this app look like on day one?"
+  Data is a hand-built snapshot of this Mac (Dec 2026). No backend, no persistence.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deed</title>
+<style>
+  :root{
+    --bg:#07080a; --panel:#0e1014; --panel2:#14171d; --raise:#191d24;
+    --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.14);
+    --text:#eef0f4; --muted:#8d94a0; --faint:#5a606b;
+    --accent:#7b95ff; --accent2:#a98cff; --ok:#3ad6a0; --warn:#f0aa3c; --danger:#ff6363;
+    --r:14px; --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:
+      radial-gradient(900px 480px at 8% -8%, rgba(123,149,255,.14), transparent 60%),
+      radial-gradient(700px 420px at 96% 4%, rgba(169,140,255,.08), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow:hidden;
+  }
+  h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.025em}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  .num{font-variant-numeric:tabular-nums}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+  .muted{color:var(--muted)}
+  .label{font-size:10px;text-transform:uppercase;letter-spacing:.11em;color:var(--faint);font-weight:650}
+  .row{display:flex;align-items:center;gap:10px}
+  .grow{flex:1}
+  .sep{height:1px;background:var(--line);margin:13px 0}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
+    border:1px solid var(--line2);font-size:11px;color:var(--muted);white-space:nowrap}
+  .pill.ok{border-color:rgba(58,214,160,.34);color:#82e9c4;background:rgba(58,214,160,.09)}
+  .pill.warn{border-color:rgba(240,170,60,.34);color:#f7c882;background:rgba(240,170,60,.09)}
+  .pill.danger{border-color:rgba(255,99,99,.34);color:#ffa1a1;background:rgba(255,99,99,.09)}
+  .pill.accent{border-color:rgba(123,149,255,.4);color:#b3c2ff;background:rgba(123,149,255,.11)}
+  .btn{padding:8px 14px;border-radius:10px;border:1px solid var(--line2);font-weight:600;font-size:12.5px;
+    transition:transform .16s var(--ease),background .16s var(--ease),filter .16s var(--ease)}
+  .btn:hover{background:var(--panel2);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(180deg,#8ba2ff,#6379ef);border-color:transparent;color:#07080a;
+    box-shadow:0 10px 26px rgba(123,149,255,.3)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.sm{padding:6px 11px;font-size:12px}
+
+  /* ---------------- shell ---------------- */
+  .shell{height:100vh;display:grid;grid-template-rows:56px 1fr}
+  .topbar{display:flex;align-items:center;gap:20px;padding:0 18px;border-bottom:1px solid var(--line);
+    background:rgba(10,12,15,.55);backdrop-filter:blur(22px)}
+  .brand{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:650;letter-spacing:-.03em}
+  .mark{width:22px;height:22px;border-radius:7px;background:
+    conic-gradient(from 210deg,#7b95ff,#a98cff,#3ad6a0,#7b95ff);box-shadow:0 0 20px rgba(123,149,255,.45)}
+  .mark::after{content:"";display:block;width:10px;height:10px;margin:6px;border-radius:3px;background:#07080a}
+  .search{display:flex;align-items:center;gap:8px;width:300px;height:32px;padding:0 11px;
+    border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);color:var(--faint)}
+  .search input{all:unset;flex:1;font-size:12.5px;color:var(--text)}
+  .search input::placeholder{color:var(--faint)}
+  .kbd{font-size:10px;padding:1px 5px;border:1px solid var(--line2);border-radius:5px;color:var(--faint)}
+  .meter{display:flex;flex-direction:column;gap:4px;width:150px}
+  .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7b95ff,#a98cff)}
+
+  .body{display:grid;grid-template-columns:64px 1fr;min-height:0}
+  .rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;
+    gap:4px;padding:12px 0;background:rgba(10,12,15,.4)}
+  .rail button{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;color:var(--faint);
+    transition:all .16s var(--ease);position:relative}
+  .rail button:hover{background:var(--panel2);color:var(--muted)}
+  .rail button.on{background:rgba(123,149,255,.14);color:#b3c2ff}
+  .rail button.on::before{content:"";position:absolute;left:-12px;top:13px;width:3px;height:18px;
+    border-radius:99px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .rail button span{position:absolute;left:52px;padding:5px 9px;border-radius:8px;background:var(--raise);
+    border:1px solid var(--line2);font-size:11.5px;color:var(--text);opacity:0;pointer-events:none;
+    transform:translateX(-4px);transition:all .14s var(--ease);white-space:nowrap;z-index:5}
+  .rail button:hover span{opacity:1;transform:none}
+
+  main{min-height:0;padding:12px;overflow:hidden}
+
+  /* ---------------- map ---------------- */
+  .mapview{display:grid;grid-template-columns:1fr 384px;gap:12px;height:100%;min-height:0}
+  .canvas{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:var(--r);
+    background:linear-gradient(180deg,#0b0d11,#080a0d);overflow:hidden}
+  .maptoolbar{display:flex;align-items:center;gap:12px;padding:10px 13px;border-bottom:1px solid var(--line)}
+  .crumb{font-size:12px;color:var(--muted)}
+  .crumb b{color:var(--text);font-weight:600}
+  .seg{display:flex;padding:2px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02)}
+  .seg button{padding:4px 10px;border-radius:6px;font-size:11.5px;color:var(--muted)}
+  .seg button.on{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .maparea{flex:1;min-height:0;position:relative}
+  .maparea svg{display:block;width:100%;height:100%}
+  .cell{cursor:pointer}
+  .cell rect{transition:filter .14s var(--ease)}
+  .cell:hover rect{filter:brightness(1.4)}
+  .celltext{pointer-events:none}
+  .legend{position:absolute;left:14px;bottom:12px;display:flex;gap:14px;font-size:11px;color:var(--faint);
+    background:rgba(8,9,11,.72);padding:6px 11px;border-radius:9px;border:1px solid var(--line);backdrop-filter:blur(8px)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  /* ---------------- inspector ---------------- */
+  .inspector{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0;padding-right:2px}
+  .card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+  .card .hd{padding:14px 15px}
+  .card .bd{padding:0 15px 15px}
+  .prodname{font-size:21px;letter-spacing:-.03em;margin-top:5px}
+  .art{display:flex;align-items:flex-start;gap:9px;padding:8px 9px;border-radius:9px;transition:background .14s}
+  .art:hover{background:var(--panel2)}
+  .art .cb{margin-top:2px}
+  .art .path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#ccd2dc;
+    overflow-wrap:anywhere;line-height:1.35}
+  .cb{width:15px;height:15px;border-radius:4px;border:1px solid var(--line2);display:grid;place-items:center;
+    flex:0 0 auto;font-size:10px;color:#07080a;transition:all .14s var(--ease)}
+  .cb.on{background:var(--accent);border-color:var(--accent)}
+  .cb.lock{background:rgba(255,255,255,.04);border-style:dashed;color:var(--faint)}
+  .ev{display:flex;gap:9px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.055);align-items:flex-start}
+  .ev:last-child{border-bottom:0}
+  .empty{padding:26px 18px;text-align:center}
+  .empty h3{font-size:15px}
+  .empty p{font-size:12.5px;margin:8px auto 0;max-width:30ch}
+
+  /* ---------------- roster / lists ---------------- */
+  .split{display:grid;grid-template-columns:1fr 384px;gap:12px;height:100%;min-height:0}
+  .list{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);display:flex;
+    flex-direction:column;min-height:0;height:100%;overflow:hidden}
+  .list .bd{overflow:auto;padding:6px 8px 10px;flex:1}
+  .prow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:11px 12px;
+    border-radius:10px;cursor:pointer;transition:background .14s}
+  .prow:hover{background:var(--panel2)}
+  .prow.sel{background:rgba(123,149,255,.12);box-shadow:inset 0 0 0 1px rgba(123,149,255,.32)}
+  .prow .nm{font-weight:600;font-size:13px}
+  .prow .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .mini{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:7px}
+  .mini i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7b95ff,#a98cff)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);
+    font-weight:650;padding:10px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;
+    background:var(--panel);z-index:1}
+  td{padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+  tbody tr:hover{background:var(--panel2)}
+
+  /* ---------------- plan bar + sheet ---------------- */
+  .planbar{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);opacity:0;
+    display:flex;align-items:center;gap:14px;padding:8px 10px 8px 18px;border-radius:14px;
+    background:rgba(20,23,29,.94);border:1px solid var(--line2);backdrop-filter:blur(24px);
+    box-shadow:0 22px 60px rgba(0,0,0,.6);transition:all .3s var(--ease);z-index:60}
+  .planbar.on{transform:translate(-50%,0);opacity:1}
+  .overlay{position:fixed;inset:0;background:rgba(4,5,7,.66);backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .22s var(--ease);z-index:70}
+  .overlay.on{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;right:16px;top:16px;bottom:16px;width:430px;border-radius:18px;
+    background:var(--panel);border:1px solid var(--line2);display:flex;flex-direction:column;
+    transform:translateX(24px);transition:transform .26s var(--ease);overflow:hidden}
+  .overlay.on .sheet{transform:none}
+  .sheet .bd{overflow:auto;padding:0 16px 16px}
+  .step{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+  .step .n{width:19px;height:19px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;
+    font-size:10px;color:var(--muted);flex:0 0 auto}
+  .toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,12px);opacity:0;padding:10px 16px;
+    border-radius:11px;background:rgba(24,27,33,.96);border:1px solid var(--line2);font-size:12.5px;
+    transition:all .28s var(--ease);pointer-events:none;z-index:80}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.09);border-radius:99px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span>Deed</div>
+    <div class="search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+      <input placeholder="Search products, bundles, paths…" onkeydown="if(event.key==='Enter')toast('Prototype: search is wired to nothing yet')">
+      <span class="kbd">⌘K</span>
+    </div>
+    <div class="grow"></div>
+    <div class="row" style="gap:8px">
+      <span class="pill ok"><span style="width:6px;height:6px;border-radius:99px;background:var(--ok);box-shadow:0 0 8px var(--ok)"></span>scanned 34s ago</span>
+    </div>
+    <div class="meter">
+      <div class="row" style="justify-content:space-between;font-size:11px">
+        <span class="muted">Macintosh HD</span><span class="num" style="font-weight:600">51 GB free</span>
+      </div>
+      <div class="bar"><i style="width:89%"></i></div>
+    </div>
+    <button class="btn sm" onclick="toast('Prototype: rescan')">Rescan</button>
+  </header>
+
+  <div class="body">
+    <nav class="rail" id="rail">
+      <button data-view="map" class="on" title="Map">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
+        <span>Map</span></button>
+      <button data-view="products" title="Products">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>Products</span></button>
+      <button data-view="orphans" title="Orphans">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v18M3 12h18" opacity=".25"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/></svg>
+        <span>Orphans</span></button>
+      <button data-view="deeds" title="Deeds">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>
+        <span>Deeds</span></button>
+    </nav>
+    <main id="view"></main>
+  </div>
+</div>
+
+<div class="planbar" id="planbar">
+  <div>
+    <div class="label">plan</div>
+    <div class="num" style="font-weight:650;font-size:14px" id="planSummary">0 artifacts · 0 GB</div>
+  </div>
+  <button class="btn sm" onclick="clearPlan()">Clear</button>
+  <button class="btn primary" onclick="openSheet()">Review plan</button>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ----------------------------------------------------------------- data */
+const PRODUCTS = {
+  proq4:{publisher:'FabFilter',name:'Pro-Q 4',version:'4.02',confidence:'verified',
+    formats:{AU:'12.4 MB',VST3:'12.6 MB'},group:'Plugins',
+    evidence:[{t:3,k:'Bundle metadata',d:'AudioComponents aufx/FabF · Team 26SV4J2M5R'},
+              {t:3,k:'Code signature',d:'TeamID matches publisher'}],
+    artifacts:[
+      {p:'/Library/Audio/Plug-Ins/Components/FabFilter Pro-Q 4.component',f:'AU',s:'12.4 MB',ok:true},
+      {p:'/Library/Audio/Plug-Ins/VST3/FabFilter Pro-Q 4.vst3',f:'VST3',s:'12.6 MB',ok:true},
+      {p:'~/Library/Application Support/FabFilter/Pro-Q 4',f:'all',s:'1.1 MB',ok:true},
+      {p:'~/Library/Preferences/com.fabfilter.Pro-Q4.plist',f:'all',s:'4 KB',ok:true}],
+    shared:[]},
+  waves:{publisher:'Waves',name:'WaveShell1',version:'14.0',confidence:'verified',
+    formats:{AU:'1.9 GB',VST3:'2.2 GB'},group:'Plugins',
+    container:{n:39,note:'One shell hosts 39 products. Removing one removes all 39.'},
+    evidence:[{t:1,k:'Installer record',d:'com.waves.waveshell1 · 1,204 files'},
+              {t:2,k:'Vendor manager',d:'Waves Central installation database'}],
+    artifacts:[
+      {p:'/Library/Audio/Plug-Ins/Components/WaveShell1.component',f:'AU',s:'1.9 GB',ok:true},
+      {p:'/Library/Audio/Plug-Ins/VST3/WaveShell1-VST3 14.0.vst3',f:'VST3',s:'2.2 GB',ok:true},
+      {p:'/Library/Application Support/Waves',f:'all',s:'1.2 GB',ok:true},
+      {p:'/Library/Preferences/Waves Preferences',f:'all',s:'18 MB',ok:true}],
+    shared:[{p:'/Library/Audio/Plug-Ins/HAL/SoundGrid.driver',w:'Audio driver used by the whole system'},
+            {p:'/Library/LaunchDaemons/com.waves.AudioServer.plist',w:'Shared with 2 other Waves products'}]},
+  arturia:{publisher:'Arturia',name:'Analog Lab V',version:'5.9.1',confidence:'verified',
+    formats:{AU:'860 MB',VST3:'870 MB'},group:'Plugins',
+    evidence:[{t:1,k:'Installer record',d:'com.arturia.analoglabv · 412 files'},
+              {t:2,k:'Vendor manager',d:'Arturia Software Center'}],
+    artifacts:[
+      {p:'/Library/Audio/Plug-Ins/Components/Analog Lab V.component',f:'AU',s:'860 MB',ok:true},
+      {p:'/Library/Audio/Plug-Ins/VST3/Analog Lab V.vst3',f:'VST3',s:'870 MB',ok:true},
+      {p:'/Library/Application Support/Arturia',f:'all',s:'1.1 GB',ok:false,kept:'Still used by 4 other Arturia products'}],
+    shared:[{p:'/Library/LaunchDaemons/com.arturia.arturia-vst-server.plist',w:'Shared by every Arturia plugin'}]},
+  avid:{publisher:'Avid',name:'Pro Tools content',version:'—',confidence:'proposed',orphan:true,
+    formats:{'—':'12 GB'},group:'App Support',
+    evidence:[{t:4,k:'Path convention',d:'No installer record, no bundle, no vendor manager'}],
+    artifacts:[{p:'/Library/Application Support/Avid',f:'—',s:'12 GB',ok:false,
+      kept:'Only a path points here. Orphan candidate — never removable.'}],shared:[]},
+  machine:{publisher:'Native Instruments',name:'Maschine 2 Library',version:'2.0',confidence:'verified',
+    formats:{Content:'7.6 GB'},group:'Libraries',
+    evidence:[{t:1,k:'Installer record',d:'com.native-instruments.maschine2.content'}],
+    artifacts:[{p:'/Users/Shared/Maschine 2 Library',f:'Content',s:'7.6 GB',ok:false,
+      kept:'Content stays read-only in v1.'}],shared:[]}
+};
+
+const GROUPS=[
+  {name:'Plugins',v:39,hue:232,children:[
+    {name:'Native Instruments',v:6.2},{name:'Waves',v:4.1,product:'waves'},
+    {name:'Arturia',v:2.8,product:'arturia'},{name:'Kilohearts',v:2.5},
+    {name:'iZotope',v:1.9},{name:'FabFilter',v:1.2,product:'proq4'},
+    {name:'Universal Audio',v:1.1},{name:'241 other products',v:19.2,dim:true}]},
+  {name:'Libraries',v:53,hue:160,children:[
+    {name:'NBPL',v:8.5},{name:'Maschine 2 Library',v:7.6,product:'machine'},
+    {name:'Retro Machines',v:3.7},{name:'Hybrid Keys',v:3.7},{name:'Drum Lab',v:2.5},
+    {name:'True School',v:2.0},{name:'Expansions',v:2.0},{name:'Others',v:23,dim:true}]},
+  {name:'App Support',v:27,hue:38,children:[
+    {name:'Avid',v:12,product:'avid'},{name:'Native Instruments',v:3.7},{name:'Kilohearts',v:2.5},
+    {name:'Waves',v:1.2},{name:'Universal Audio',v:1.1},{name:'Sonic Academy',v:1.0},
+    {name:'Others',v:5.5,dim:true}]},
+  {name:'Applications',v:28,hue:280,children:[{name:'/Applications',v:28}]},
+  {name:'Everything else',v:222,hue:212,dim:true,children:[{name:'Caches, media, projects',v:222}]},
+  {name:'No access',v:40,hue:0,fda:true,children:[{name:'Documents · Desktop · Downloads',v:40}]}
+];
+
+const state={view:'map',selected:null,selectedName:null,mode:'all',plan:new Map()};
+
+/* -------------------------------------------------------------- helpers */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const gb=s=>/MB/i.test(s)?parseFloat(s)/1000:/KB/i.test(s)?parseFloat(s)/1e6:parseFloat(s);
+function fmt(g){return g>=1?g.toFixed(1)+' GB':Math.round(g*1000)+' MB';}
+
+function squarify(data,x,y,w,h){
+  const total=data.reduce((s,d)=>s+d.v,0)||1, area=w*h;
+  const items=data.map(d=>({...d,area:d.v/total*area}));
+  const out=[]; let rx=x,ry=y,rw=w,rh=h,i=0;
+  while(i<items.length){
+    const short=Math.min(rw,rh); let row=[],rowArea=0,best=Infinity,j=i;
+    while(j<items.length){
+      const a=items[j].area,tr=row.concat([a]),ta=rowArea+a,len=ta/short;
+      let worst=0; for(const q of tr){const ql=q/len; worst=Math.max(worst,Math.max(len/ql,ql/len));}
+      if(worst<=best){best=worst;row=tr;rowArea=ta;j++;} else break;
+    }
+    if(rw>=rh){const rwRow=rowArea/rh;let oy=ry;
+      for(let k=0;k<row.length;k++){const hh=row[k]/rwRow;out.push({...items[i+k],x:rx,y:oy,w:rwRow,h:hh});oy+=hh;}
+      rx+=rwRow;rw-=rwRow;
+    }else{const rhRow=rowArea/rw;let ox=rx;
+      for(let k=0;k<row.length;k++){const ww=row[k]/rhRow;out.push({...items[i+k],x:ox,y:ry,w:ww,h:rhRow});ox+=ww;}
+      ry+=rhRow;rh-=rhRow;}
+    i=j;
+  }
+  return out;
+}
+
+function visibleGroups(){
+  return state.mode==='owned' ? GROUPS.filter(g=>!g.dim&&!g.fda) : GROUPS;
+}
+
+function treemap(sel,W,H){
+  const groups=visibleGroups();
+  const inner=squarify(groups.map(g=>({v:g.v,g})),0,0,W,H);
+  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><defs>
+    <pattern id="hatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/></pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="rgba(0,0,0,.22)"/><stop offset=".5" stop-color="rgba(0,0,0,0)"/></linearGradient>
+  </defs>`;
+  inner.forEach(b=>{
+    const g=b.g, pad=22;
+    if(g.name.length*7.2+18<=b.w)
+      s+=`<text x="${b.x+10}" y="${b.y+15}" fill="rgba(255,255,255,.46)" font-size="10.5" letter-spacing="1.3"
+        style="text-transform:uppercase;font-weight:650">${esc(g.name)}</text>`;
+    const kids=squarify(g.children,b.x+3,b.y+pad,Math.max(b.w-6,1),Math.max(b.h-pad-3,1));
+    kids.forEach(k=>{
+      const isSel=k.product&&sel===k.product;
+      const fill=g.fda?'url(#hatch)':`hsl(${g.hue} 52% ${k.dim?15:33}%)`;
+      s+=`<g class="cell" ${k.product?`data-product="${k.product}"`:''} data-name="${esc(k.name)}">
+        <rect x="${k.x+1}" y="${k.y+1}" width="${Math.max(k.w-2,0)}" height="${Math.max(k.h-2,0)}" rx="6"
+          fill="${fill}" fill-opacity="${g.fda?1:(k.dim?.5:1)}"
+          stroke="${isSel?'#b3c2ff':'rgba(0,0,0,.38)'}" stroke-width="${isSel?2:1}"/>
+        <rect x="${k.x+1}" y="${k.y+1}" width="${Math.max(k.w-2,0)}" height="${Math.min(26,Math.max(k.h-2,0))}"
+          rx="6" fill="url(#fade)"/>
+        ${k.w>72&&k.h>27?`<text class="celltext" x="${k.x+9}" y="${k.y+18}" fill="rgba(255,255,255,.94)"
+          font-size="${Math.min(14,Math.max(10,k.w/9))}" font-weight="600" letter-spacing="-.2">
+          ${esc(k.name.length>k.w/6.4?k.name.slice(0,Math.ceil(k.w/6.4))+'…':k.name)}</text>
+          ${k.h>46?`<text x="${k.x+9}" y="${k.y+33}" fill="rgba(255,255,255,.5)" font-size="10.5"
+            font-weight="500">${k.v.toFixed(1)} GB</text>`:''}`:''}
+      </g>`;
+    });
+  });
+  return s+'</svg>';
+}
+
+/* ------------------------------------------------------------ inspector */
+function overviewCard(){
+  return `<div class="card">
+    <div class="hd">
+      <div class="label">Macintosh HD</div>
+      <h2 class="prodname">409 GB attributed to 532 products</h2>
+      <div class="row" style="gap:6px;margin-top:9px">
+        <span class="pill ok">verified 486</span>
+        <span class="pill warn">proposed 46</span>
+        <span class="pill">unknown 222 GB</span>
+      </div>
+    </div>
+    <div class="bd">
+      <div class="label">needs a decision</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+        <div class="card" style="background:rgba(240,170,60,.06);border-color:rgba(240,170,60,.26)">
+          <div class="hd" style="padding:11px 12px">
+            <div class="row" style="justify-content:space-between">
+              <div><div style="font-weight:600;font-size:12.5px">1.7 GB waiting in Trash</div>
+                <div class="muted" style="font-size:11.5px">From the T-RackS 5 removal · restorable</div></div>
+              <button class="btn sm" onclick="toast('Emptying this manifest only')">Free</button>
+            </div></div></div>
+        <div class="card" style="background:rgba(255,255,255,.02)">
+          <div class="hd" style="padding:11px 12px">
+            <div class="row" style="justify-content:space-between">
+              <div><div style="font-weight:600;font-size:12.5px">312 orphans · 24.4 GB</div>
+                <div class="muted" style="font-size:11.5px">Proven by installer records</div></div>
+              <button class="btn sm" onclick="document.querySelector('[data-view=orphans]').click()">Review</button>
+            </div></div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="label">biggest owners</div>
+      ${[['Native Instruments','Maschine 2 Library','7.6 GB',100],
+         ['Waves','WaveShell1','4.1 GB',54],
+         ['Arturia','Analog Lab V','1.7 GB',22]].map(([pub,n,s,p])=>`
+        <div style="margin:11px 0">
+          <div class="row" style="justify-content:space-between;font-size:12px">
+            <span>${esc(n)}<span class="muted"> · ${esc(pub)}</span></span>
+            <span class="num muted">${s}</span></div>
+          <div class="mini"><i style="width:${p}%"></i></div>
+        </div>`).join('')}
+      <div class="sep"></div>
+      <div class="muted" style="font-size:12px;text-align:center">
+        Click any block to see who owns it.</div>
+    </div></div>`;
+}
+
+function inspector(id,name){
+  if(!id&&!name) return overviewCard();
+  const p=PRODUCTS[id];
+  if(!p) return `<div class="card"><div class="empty">
+      <div class="label">no owner</div><h3 style="margin-top:8px">${esc(name||'Unknown artifact')}</h3>
+      <p class="muted">This byte has no ownership claim strong enough to name an owner. It stays visible —
+      a map that hides it would be lying about your disk.</p>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn sm" onclick="toast('Reveal in Finder')">Reveal</button>
+        <button class="btn sm" onclick="toast('Explain this region')">What is this?</button></div>
+    </div></div>`;
+
+  const total=p.artifacts.reduce((s,a)=>s+(a.ok?gb(a.s):0),0);
+  const ev=p.evidence.map(e=>`<div class="ev">
+      <span class="pill ${e.t<=2?'ok':e.t===3?'accent':'warn'}" style="flex:0 0 auto">tier ${e.t}</span>
+      <div style="min-width:0"><div style="font-weight:600;font-size:12px">${esc(e.k)}</div>
+      <div class="mono muted" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.d)}</div>
+      </div></div>`).join('');
+
+  const arts=p.artifacts.map(a=>{
+    const on=state.plan.has(a.p);
+    return `<div class="art">
+      <span class="cb ${a.ok?(on?'on':''):'lock'}" ${a.ok?`onclick="toggle('${esc(a.p).replace(/'/g,"\\'")}','${a.s}','${esc(p.name)}',${a.ok})"`:''}>${a.ok?(on?'✓':''):'–'}</span>
+      <div style="min-width:0;flex:1">
+        <div class="path">${esc(a.p)}</div>
+        <div class="row" style="gap:7px;margin-top:2px">
+          <span class="pill" style="padding:0 6px;font-size:10px">${a.f}</span>
+          <span class="muted" style="font-size:11px">${a.s}</span>
+          ${a.kept?`<span style="font-size:11px;color:var(--warn)">${esc(a.kept)}</span>`:''}
+        </div></div></div>`;
+  }).join('');
+
+  const shared=p.shared.length?`<div class="sep"></div>
+    <div class="label">kept — shared with other products</div>
+    ${p.shared.map(s=>`<div class="ev"><span class="pill danger" style="flex:0 0 auto">protected</span>
+      <div style="min-width:0"><div class="mono" style="color:#d6dbe4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.p)}</div>
+      <div class="muted" style="font-size:11px">${esc(s.w)}</div></div></div>`).join('')}`:'';
+
+  const status=p.confidence==='verified'
+    ? `<span class="pill ok">safe to remove</span>`
+    : `<span class="pill warn">proposed · not removable</span>`;
+
+  return `<div class="card">
+    <div class="hd">
+      <div class="row" style="justify-content:space-between"><span class="label">${esc(p.publisher)}</span>${status}</div>
+      <h2 class="prodname">${esc(p.name)}</h2>
+      <div class="row" style="gap:6px;margin-top:9px">
+        ${Object.entries(p.formats).map(([f,s])=>`<span class="pill">${esc(f)} · ${s}</span>`).join('')}
+        <span class="grow"></span><span class="num" style="font-weight:650">${fmt(total)}</span>
+      </div>
+    </div>
+    <div class="bd">
+      ${p.container?`<div class="card" style="border-color:rgba(255,99,99,.28);background:rgba(255,99,99,.06)">
+        <div class="hd" style="padding:11px 12px">
+          <div style="font-weight:600;font-size:12.5px">This bundle hosts ${p.container.n} products</div>
+          <div class="muted" style="font-size:11.5px;margin-top:2px">${esc(p.container.note)}</div>
+        </div></div><div class="sep"></div>`:''}
+      <div class="label">proof of ownership</div>
+      <div style="margin-top:4px">${ev}</div>
+      <div class="sep"></div>
+      <div class="row" style="justify-content:space-between">
+        <span class="label">what would be removed</span>
+        <span class="muted" style="font-size:11px">${p.artifacts.length} artifacts</span></div>
+      <div style="margin-top:5px">${arts}</div>
+      ${shared}
+      <div class="sep"></div>
+      <button class="btn primary" style="width:100%" ${p.confidence!=='verified'?'disabled':''}
+        onclick="addAll('${id}')">Add all removable to plan</button>
+    </div>
+  </div>`;
+}
+
+/* --------------------------------------------------------------- views */
+function viewMap(){
+  return `<div class="mapview">
+    <div class="canvas">
+      <div class="maptoolbar">
+        <div class="crumb">All volumes <span style="opacity:.4">/</span>
+          ${state.selected?`<b>${esc(PRODUCTS[state.selected]?PRODUCTS[state.selected].group:'Unknown')}</b>
+          <span style="opacity:.4">/</span> <b>${esc(state.selectedName||PRODUCTS[state.selected].name)}</b>`
+          :'<b>Macintosh HD</b>'}</div>
+        <span class="grow"></span>
+        <div class="seg">
+          <button class="${state.mode==='all'?'on':''}" onclick="setMode('all')">Everything</button>
+          <button class="${state.mode==='owned'?'on':''}" onclick="setMode('owned')">Owned only</button>
+        </div>
+      </div>
+      <div class="maparea" id="map"></div>
+      <div class="legend">
+        <span><i style="background:hsl(232 52% 33%)"></i>Plug-ins</span>
+        <span><i style="background:hsl(160 52% 33%)"></i>Libraries</span>
+        <span><i style="background:hsl(38 52% 33%)"></i>App Support</span>
+        <span><i style="background:hsl(280 52% 33%)"></i>Applications</span>
+        <span><i style="background:rgba(255,255,255,.16)"></i>Everything else</span>
+      </div>
+    </div>
+    <aside class="inspector">${inspector(state.selected,state.selectedName)}</aside>
+  </div>`;
+}
+
+const ROSTER=[['machine','Maschine 2 Library','7.6 GB'],['waves','WaveShell1','4.1 GB'],
+  ['arturia','Analog Lab V','1.7 GB'],['proq4','Pro-Q 4','26 MB'],['avid','Pro Tools content','12 GB']];
+
+function viewProducts(){
+  const rows=ROSTER.map(([id,n,s])=>{
+    const p=PRODUCTS[id], on=state.selected===id, pct=gb(s)/12*100;
+    return `<div class="prow ${on?'sel':''}" data-product="${id}">
+      <div style="min-width:0"><div class="nm">${esc(n)}</div>
+        <div class="sub">${esc(p.publisher)} · ${p.confidence==='verified'?Object.keys(p.formats).join(' + '):'orphan · proposed'}</div>
+        <div class="mini"><i style="width:${Math.max(pct,1)}%"></i></div></div>
+      <div class="num" style="font-weight:650">${s}</div></div>`;
+  }).join('');
+  return `<div class="split">
+    <div class="list">
+      <div style="padding:13px 15px 6px">
+        <div class="row" style="justify-content:space-between"><h3 style="font-size:14px">Products</h3>
+          <span class="pill">532</span></div>
+        <div class="row" style="gap:6px;margin-top:10px">
+          <span class="pill accent">all</span><span class="pill">plugins</span>
+          <span class="pill">libraries</span><span class="pill warn">orphans 312</span></div>
+      </div>
+      <div class="bd">${rows}</div>
+    </div>
+    <aside class="inspector">${state.selected?inspector(state.selected,state.selectedName):
+      `<div class="card"><div class="empty"><div class="label">select a product</div>
+      <h3 style="margin-top:8px">Every product, ranked by what it costs you</h3>
+      <p class="muted">The map answers “where”. This answers “what is installed, what does it own,
+      and what is left over”.</p></div></div>`}</aside>
+  </div>`;
+}
+
+function viewOrphans(){
+  const rows=[
+    ['/Library/Application Support/Avid','Pro Tools content','12 GB',4,'proposed'],
+    ['/Users/Shared/NBPL','Native Instruments','8.5 GB',4,'proposed'],
+    ['/Library/Application Support/Sonic Academy','Sonic Academy','1.0 GB',4,'proposed'],
+    ['/Library/Preferences/com.izotope.plist','iZotope','42 KB',1,'verified'],
+    ['/Users/Shared/Retro Machines Mk2 Library','Native Instruments','3.7 GB',4,'proposed']
+  ].map(([p,o,s,t,c])=>`<tr>
+    <td><div class="mono" style="color:#ccd2dc">${esc(p)}</div>
+      <div class="muted" style="font-size:11px;margin-top:2px">was ${esc(o)}</div></td>
+    <td class="num">${s}</td>
+    <td><span class="pill ${t<=2?'ok':'warn'}">tier ${t}</span></td>
+    <td style="text-align:right">${c==='verified'
+      ?`<button class="btn sm" onclick="toast('Prototype: added to plan')">Add</button>`
+      :`<span class="pill">not removable</span>`}</td></tr>`).join('');
+  return `<div class="list"><div style="padding:14px 16px 10px">
+      <div class="row" style="justify-content:space-between">
+        <div><h3 style="font-size:15px">Orphans</h3>
+          <div class="muted" style="font-size:12px;margin-top:3px">Files whose owner is gone, proven by an installer record — not by age.</div></div>
+        <span class="pill warn">312 · 24.4 GB</span></div></div>
+    <div class="bd" style="padding:0"><table>
+      <thead><tr><th>path</th><th>size</th><th>evidence</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>`;
+}
+
+function viewDeeds(){
+  const rows=[
+    ['T-RackS 5','114 artifacts · 1.7 GB','12h ago','in Trash','warn'],
+    ['Legacy AU cache','2,041 artifacts · 412 MB','3d ago','emptied',''],
+    ['SoundID demo','9 artifacts · 186 MB','1w ago','in Trash','warn']
+  ].map(([n,a,t,s,c])=>`<tr><td><div style="font-weight:600">${esc(n)}</div>
+      <div class="muted" style="font-size:11px">${a}</div></td>
+    <td class="muted">${t}</td><td><span class="pill ${c}">${s}</span></td>
+    <td style="text-align:right">${s==='in Trash'
+      ?`<button class="btn sm" onclick="toast('Restore from manifest')">Restore</button>`:''}</td></tr>`).join('');
+  return `<div class="list"><div style="padding:14px 16px 10px">
+    <div class="row" style="justify-content:space-between">
+      <div><h3 style="font-size:15px">Deeds</h3>
+        <div class="muted" style="font-size:12px;margin-top:3px">Every removal, with the evidence that justified it.</div></div>
+      <span class="pill">3 manifests</span></div></div>
+    <div class="bd" style="padding:0"><table>
+      <thead><tr><th>removal</th><th>when</th><th>state</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div></div>`;
+}
+
+/* -------------------------------------------------------------- render */
+function render(){
+  const v=document.getElementById('view');
+  v.innerHTML = state.view==='map'?viewMap():
+                state.view==='products'?viewProducts():
+                state.view==='orphans'?viewOrphans():viewDeeds();
+  document.querySelectorAll('#rail button').forEach(b=>b.classList.toggle('on',b.dataset.view===state.view));
+  if(state.view==='map'){
+    const el=document.getElementById('map');
+    const r=el.getBoundingClientRect();
+    if(r.width>80&&r.height>80) el.innerHTML=treemap(state.selected,Math.round(r.width),Math.round(r.height));
+  }
+  schedulePlanBar();
+}
+
+function schedulePlanBar(){
+  const el=document.getElementById('planbar');
+  const items=[...state.plan.values()];
+  const total=items.reduce((s,i)=>s+gb(i.size),0);
+  document.getElementById('planSummary').textContent=`${items.length} artifacts · ${fmt(total)}`;
+  el.classList.toggle('on',items.length>0&&state.isSheet!==true);
+}
+
+function setMode(m){state.mode=m;render();}
+function select(id,name){
+  if(id&&PRODUCTS[id]){state.selected=id;state.selectedName=null;}
+  else {state.selected=null;state.selectedName=name;}
+  render();
+}
+function toggle(path,size,product,ok){
+  if(!ok)return;
+  if(state.plan.has(path))state.plan.delete(path);
+  else state.plan.set(path,{path,size,product});
+  render();
+}
+function addAll(id){
+  const p=PRODUCTS[id];
+  p.artifacts.filter(a=>a.ok).forEach(a=>state.plan.set(a.p,{path:a.p,size:a.s,product:p.name}));
+  toast(`${p.name}: ${p.artifacts.filter(a=>a.ok).length} artifacts added`);
+  render();
+}
+function clearPlan(){state.plan.clear();render();}
+
+function openSheet(){
+  state.isSheet=true;
+  const items=[...state.plan.values()];
+  const total=items.reduce((s,i)=>s+gb(i.size),0);
+  const steps=[['Unload launch daemons','stop before touching files'],['Move to Trash',`${items.length} artifacts`],
+    ['Forget installer records','macOS stops claiming the product is installed'],
+    ['Restart AudioComponentRegistrar','your DAW rescans on next launch']];
+  document.getElementById('sheet').innerHTML=`
+    <div style="padding:16px 16px 12px;border-bottom:1px solid var(--line)">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="label">review</div><h3 style="font-size:17px;margin-top:4px">Plan</h3></div>
+        <button class="btn sm" onclick="closeSheet()">Close</button></div>
+      <div class="row" style="gap:12px;margin-top:12px">
+        <div><div class="label">will free</div><div class="num" style="font-size:22px;font-weight:700">${fmt(total)}</div></div>
+        <div><div class="label">undo</div><div style="font-size:12px;margin-top:6px" class="muted">until you empty the Trash</div></div>
+      </div>
+    </div>
+    <div class="bd">
+      <div class="label" style="margin-top:14px">artifacts</div>
+      ${items.map(i=>`<div class="art"><span class="cb on" onclick="toggle('${esc(i.path).replace(/'/g,"\\'")}','${i.size}','${esc(i.product)}',true)">✓</span>
+        <div class="path" style="flex:1">${esc(i.path)}</div>
+        <span class="num muted" style="font-size:11px">${i.size}</span></div>`).join('')}
+      <div class="sep"></div>
+      <div class="label">what will happen</div>
+      ${steps.map((s,idx)=>`<div class="step"><span class="n">${idx+1}</span>
+        <div><div style="font-weight:600;font-size:12.5px">${s[0]}</div>
+        <div class="muted" style="font-size:11.5px">${s[1]}</div></div></div>`).join('')}
+      <button class="btn primary" style="width:100%;margin-top:16px" onclick="commitPlan()">Commit plan</button>
+      <div class="muted" style="font-size:11px;text-align:center;margin-top:8px">
+        Nothing is deleted. Everything moves to the Trash and is recorded.</div>
+    </div>`;
+  document.getElementById('overlay').classList.add('on');
+  document.getElementById('planbar').classList.remove('on');
+}
+
+function closeSheet(){
+  state.isSheet=false;
+  document.getElementById('overlay').classList.remove('on');
+  schedulePlanBar();
+}
+
+function commitPlan(){
+  toast('Prototype: nothing was deleted — this is a mockup');
+  closeSheet();
+}
+
+let tt;
+function toast(m){
+  const el=document.getElementById('toast');
+  el.textContent=m;el.classList.add('on');
+  clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600);
+}
+
+/* --------------------------------------------------------------- wiring */
+document.getElementById('rail').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-view]'); if(!b)return;
+  state.view=b.dataset.view; render();
+});
+document.getElementById('view').addEventListener('click',e=>{
+  const el=e.target.closest('[data-product]'); if(!el)return;
+  select(el.dataset.product,el.dataset.name);
+});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeSheet();
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();
+    document.querySelector('.search input').focus();}
+});
+addEventListener('resize',()=>{if(state.view==='map')render();});
+
+/* demo hooks so a state can be linked to: ?select=waves&view=orphans&demo=plan */
+const qp=new URLSearchParams(location.search);
+if(qp.get('view')) state.view=qp.get('view');
+if(qp.get('select')&&PRODUCTS[qp.get('select')]) state.selected=qp.get('select');
+if(qp.get('mode')==='owned') state.mode='owned';
+render();
+if(qp.get('demo')==='plan'){ addAll('waves'); openSheet(); }
+</script>
+</body>
+</html>
