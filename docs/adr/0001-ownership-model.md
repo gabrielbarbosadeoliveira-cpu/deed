@@ -13,3 +13,6 @@ We model every byte as `Artifact` (a filesystem object) joined to `Product` (pub
 - Any artifact claimed by two live products is `shared` and cannot be removed through either.
 - Products may be present in several `Format`s; partial removal is legal and a directory kept for a remaining format is marked as such rather than blocking the plan.
 - Choosing name normalisation for grouping means some products appear as two rows. That is the accepted, visible failure.
+- **Tier 1 is a bonus, not the backbone.** On a measured machine, installer records covered 37% of `.component` bundles and none of the bundles from the largest vendor (75 of them). The product therefore claims **proven bundle removal and reviewed residue**, never proven residue removal. See `docs/spikes/0001-evidence-and-scan.md`.
+- **Vendor managers do not keep file manifests.** Native Instruments, Plugin Alliance, Waves and Arturia were inspected: they hold product catalogues, authorization state and UI preferences, and no path lists. Adapters recover *identity*, not *artifacts*, so residue stays a reviewed surface unless Deed learns footprints by observing installs.
+
